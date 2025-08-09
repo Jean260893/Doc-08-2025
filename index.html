@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Buscador - Resemin</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <h1 class="brand">Resemin - Buscador de Códigos</h1>
+      <nav class="nav-right"><a href="/admin.html">Admin</a></nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>Buscar código</h2>
+      <p class="muted">Escribe un código o parte de la descripción. Los resultados se actualizan en tiempo real.</p>
+      <input id="search" type="search" placeholder="Ej: 12345 o tornillo" autofocus />
+      <div id="status" class="muted">Cargando datos...</div>
+      <div id="results"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">&copy; Resemin</div>
+  </footer>
+
+<script>
+let rows = [];
+const statusEl = document.getElementById('status');
+const resultsEl = document.getElementById('results');
+const searchEl = document.getElementById('search');
+
+function renderTable(filtered) {
+  if (!filtered || filtered.length === 0) {
+    resultsEl.innerHTML = '<p class="muted">No hay resultados.</p>';
+    return;
+  }
+  // Build table headers from keys of first row
+  const keys = Object.keys(filtered[0]);
+  let html = '<div class="table-wrap"><table><thead><tr>';
+  keys.forEach(k => html += `<th>${k}</th>`);
+  html += '</tr></thead><tbody>';
+  filtered.slice(0, 200).forEach(r => {
+    html += '<tr>';
+    keys.forEach(k => {
+      const cell = r[k] === null || r[k] === undefined ? '' : String(r[k]);
+      html += `<td>${escapeHtml(cell)}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table></div>';
+  resultsEl.innerHTML = html;
+}
+
+function escapeHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function normalize(s){ return String(s||'').toLowerCase(); }
+
+function doSearch(q) {
+  if (!q) { renderTable(rows.slice(0, 200)); return; }
+  q = q.toLowerCase();
+  const filtered = rows.filter(row => {
+    return Object.values(row).some(v => normalize(v).includes(q));
+  });
+  renderTable(filtered);
+}
+
+let debounceTimer = null;
+searchEl.addEventListener('input', e => {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => doSearch(e.target.value.trim()), 150);
+});
+
+async function loadData() {
+  statusEl.textContent = 'Cargando datos...';
+  try {
+    const res = await fetch('/api/data');
+    if (!res.ok) {
+      const err = await res.json();
+      statusEl.textContent = err.error || 'No hay archivo subido aún.';
+      resultsEl.innerHTML = '';
+      return;
+    }
+    const data = await res.json();
+    rows = data.rows || [];
+    statusEl.textContent = `Datos cargados — ${rows.length} registros`;
+    renderTable(rows.slice(0,200));
+  } catch (err) {
+    console.error(err);
+    statusEl.textContent = 'Error cargando datos.';
+  }
+}
+
+loadData();
+</script>
+</body>
+</html>

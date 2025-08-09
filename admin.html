@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin - Resemin</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container">
+      <h1 class="brand">Resemin - Panel Admin</h1>
+      <nav class="nav-right"><a href="/">Volver al buscador</a></nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>Subir archivo maestro (.xlsx)</h2>
+      <p class="muted">Sube el archivo Excel que reemplazará al anterior. Solo administradores pueden hacerlo.</p>
+
+      <form id="form">
+        <label>Usuario administrador</label>
+        <input id="user" name="user" value="admin" autocomplete="username" required />
+        <label>Contraseña</label>
+        <input id="pass" name="pass" value="resemin123" type="password" autocomplete="current-password" required />
+        <label>Archivo (.xlsx)</label>
+        <input id="file" name="file" type="file" accept=".xlsx" required />
+        <div style="height:12px"></div>
+        <button type="submit" class="btn primary">Subir y reemplazar</button>
+        <div id="msg" class="muted" style="margin-top:12px"></div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">&copy; Resemin</div>
+  </footer>
+
+<script>
+const form = document.getElementById('form');
+const msg = document.getElementById('msg');
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  msg.textContent = 'Subiendo...';
+  const fd = new FormData(form);
+  try {
+    const res = await fetch('/api/upload', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (!res.ok) {
+      msg.textContent = data.error || 'Error';
+      return;
+    }
+    msg.textContent = `Carga correcta — ${data.rows} filas procesadas.`;
+  } catch (err) {
+    console.error(err);
+    msg.textContent = 'Error en la conexión.';
+  }
+});
+</script>
+</body>
+</html>
